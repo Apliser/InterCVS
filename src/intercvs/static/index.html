@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>角色聊天</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+        }
+
+        body {
+            background: #000;
+            color: #ececec;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+            display: flex;
+            justify-content: center;
+        }
+
+        #app {
+            position: relative;
+            width: 100%;
+            max-width: 680px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 顶部栏 */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 14px;
+        }
+
+        .icon-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: none;
+            background: #1c1c1e;
+            color: #f0f0f0;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: none;
+        }
+
+        #charTitle {
+            flex: 1;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 600;
+            color: #f5f5f5;
+            cursor: pointer;
+            user-select: none;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .toggle-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            height: 42px;
+            padding: 0 16px;
+            border-radius: 21px;
+            border: 1px solid #2e2e30;
+            background: #1c1c1e;
+            color: #8e8e93;
+            font-size: 13px;
+            cursor: pointer;
+            flex: none;
+            white-space: nowrap;
+        }
+
+        .toggle-btn.on {
+            color: #7b9cff;
+            border-color: #3d5afe;
+            background: #141a2e;
+        }
+
+        /* 消息区 */
+        #log {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 16px 24px;
+            scroll-behavior: smooth;
+        }
+
+        .msg-row {
+            margin: 16px 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .msg-row.user {
+            align-items: flex-end;
+        }
+
+        .bubble {
+            max-width: 78%;
+            background: #2f5df5;
+            color: #fff;
+            padding: 10px 14px;
+            border-radius: 18px;
+            line-height: 1.55;
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-size: 15px;
+        }
+
+        .msg-row.bot {
+            align-items: flex-start;
+        }
+
+        .bot-name {
+            font-size: 12px;
+            color: #7e7e82;
+            margin-bottom: 4px;
+        }
+
+        .bot-text {
+            color: #ededed;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-size: 15px;
+        }
+
+        .bot-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .speak-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 12px;
+            border-radius: 14px;
+            border: 1px solid #2e2e30;
+            background: #171718;
+            color: #b8b8bd;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .speak-btn:hover {
+            border-color: #444;
+            color: #fff;
+        }
+
+        /* 底部输入区 */
+        footer {
+            padding: 10px 14px 18px;
+            background: linear-gradient(to top, #000 70%, transparent);
+        }
+
+        #composer {
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+            background: #161617;
+            border: 1px solid #2c2c2e;
+            border-radius: 24px;
+            padding: 10px 10px 10px 16px;
+        }
+
+        #input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            resize: none;
+            color: #f0f0f0;
+            font-size: 15px;
+            line-height: 1.5;
+            max-height: 120px;
+            padding: 5px 0;
+            font-family: inherit;
+        }
+
+        #input::placeholder {
+            color: #6f6f73;
+        }
+
+        .composer-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: none;
+            font-size: 16px;
+        }
+
+        .composer-btn.clear {
+            background: transparent;
+            color: #7e7e82;
+        }
+
+        .composer-btn.clear:hover {
+            color: #fff;
+        }
+
+        .composer-btn.send {
+            background: #2f5df5;
+            color: #fff;
+        }
+
+        /* 左侧角色抽屉 */
+        #drawerMask {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            z-index: 20;
+        }
+
+        #drawerMask.show {
+            display: block;
+        }
+
+        #drawer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 280px;
+            max-width: 82%;
+            background: #161618;
+            border-right: 1px solid #2a2a2c;
+            transform: translateX(-102%);
+            transition: transform 0.22s ease;
+            z-index: 21;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #drawer.open {
+            transform: translateX(0);
+        }
+
+        .drawer-head {
+            padding: 18px 16px 10px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #f0f0f0;
+        }
+
+        #charList {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 8px 16px;
+        }
+
+        .char-item {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 2px;
+            padding: 10px 12px;
+            margin: 4px 0;
+            border-radius: 10px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: #ddd;
+            text-align: left;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .char-item:hover {
+            background: #212124;
+        }
+
+        .char-item.active {
+            background: #1a2240;
+            border-color: #3350a8;
+        }
+
+        .char-item-name {
+            font-size: 14px;
+            color: #f0f0f0;
+        }
+
+        .char-item.active .char-item-name {
+            color: #8aa8ff;
+        }
+
+        .char-item-persona {
+            font-size: 12px;
+            color: #7e7e82;
+        }
+
+        /* 人设弹窗 */
+        .mask {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            align-items: center;
+            justify-content: center;
+            z-index: 30;
+        }
+
+        .mask.show {
+            display: flex;
+        }
+
+        .modal {
+            background: #1c1c1e;
+            border: 1px solid #2e2e30;
+            border-radius: 14px;
+            padding: 18px 20px;
+            max-width: 480px;
+            width: 86%;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal h4 {
+            margin: 0 0 10px;
+            color: #fff;
+            font-size: 16px;
+        }
+
+        #personaText {
+            white-space: pre-wrap;
+            line-height: 1.65;
+            color: #cfcfd3;
+            font-size: 14px;
+            margin: 10px 0 16px;
+        }
+
+        .close-btn {
+            padding: 6px 16px;
+            border-radius: 16px;
+            border: 1px solid #3a3a3c;
+            background: #2a2a2c;
+            color: #f0f0f0;
+            cursor: pointer;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+<div id="app">
+    <header>
+        <button class="icon-btn" onclick="openDrawer()" title="选择角色">☰</button>
+        <div id="charTitle" onclick="showPersona()" title="点击查看人设">小王</div>
+        <button id="autoSpeakBtn" class="toggle-btn on" onclick="toggleAutoSpeak()">🔊 自动朗读</button>
+    </header>
+    <main id="log"></main>
+    <footer>
+        <div id="composer">
+            <textarea id="input" rows="1" placeholder="发消息..."></textarea>
+            <button class="composer-btn clear" onclick="resetChat()" title="清空对话">🗑</button>
+            <button class="composer-btn send" onclick="send()" title="发送">↑</button>
+        </div>
+    </footer>
+</div>
+
+<div id="drawerMask" onclick="closeDrawer()"></div>
+<aside id="drawer">
+    <div class="drawer-head">选择角色</div>
+    <div id="charList"></div>
+</aside>
+
+<div id="personaMask" class="mask" onclick="closePersona()">
+    <div class="modal" onclick="event.stopPropagation()">
+        <h4 id="personaTitle"></h4>
+        <div id="personaText"></div>
+        <button class="close-btn" onclick="closePersona()">关闭</button>
+    </div>
+</div>
+
+<script>
+    const log = document.getElementById('log');
+    const input = document.getElementById('input');
+    let currentName = '小王';
+    let currentId = 'xiaowang';
+    let autoSpeakOn = true;
+    const charMap = {};
+
+    // 左侧角色抽屉
+    function openDrawer() {
+        document.getElementById('drawer').classList.add('open');
+        document.getElementById('drawerMask').classList.add('show');
+    }
+
+    function closeDrawer() {
+        document.getElementById('drawer').classList.remove('open');
+        document.getElementById('drawerMask').classList.remove('show');
+    }
+
+    // 自动朗读开关
+    function toggleAutoSpeak() {
+        autoSpeakOn = !autoSpeakOn;
+        const btn = document.getElementById('autoSpeakBtn');
+        btn.classList.toggle('on', autoSpeakOn);
+        btn.textContent = autoSpeakOn ? '🔊 自动朗读' : '🔇 自动朗读';
+    }
+
+    async function loadCharacters() {
+        const data = await (await fetch('/characters')).json();
+        const list = document.getElementById('charList');
+        list.innerHTML = '';
+        for (const c of data.characters) {
+            charMap[c.id] = c;
+            const item = document.createElement('button');
+            item.className = 'char-item';
+            item.dataset.id = c.id;
+            const nameEl = document.createElement('span');
+            nameEl.className = 'char-item-name';
+            nameEl.textContent = c.name;
+            const personaEl = document.createElement('span');
+            personaEl.className = 'char-item-persona';
+            personaEl.textContent = c.persona || '';
+            item.append(nameEl, personaEl);
+            item.onclick = () => switchCharacter(c.id);
+            list.appendChild(item);
+        }
+        currentId = data.current;
+        currentName = charMap[currentId].name;
+        document.getElementById('charTitle').textContent = currentName;
+        markActiveChar();
+        await loadHistory();
+    }
+
+    function markActiveChar() {
+        for (const el of document.querySelectorAll('.char-item')) {
+            el.classList.toggle('active', el.dataset.id === currentId);
+        }
+    }
+
+    function showPersona() {
+        const c = charMap[currentId];
+        if (!c) return;
+        document.getElementById('personaTitle').textContent = `${c.name}（${c.persona}）`;
+        document.getElementById('personaText').textContent = c.system_prompt;
+        document.getElementById('personaMask').classList.add('show');
+    }
+
+    function closePersona() {
+        document.getElementById('personaMask').classList.remove('show');
+    }
+
+    function scrollBottom() {
+        log.scrollTop = log.scrollHeight;
+    }
+
+    // 只加载 currentId 这个角色的历史记录
+    async function loadHistory() {
+        const charId = currentId;
+        const charName = currentName;
+        const history = await (await fetch('/history?char_id=' + encodeURIComponent(charId))).json();
+        log.innerHTML = '';
+        for (const m of history) {
+            if (m.role === 'user') {
+                addUserMessage(m.content);
+            } else {
+                const bot = addBotMessage(charName);
+                bot.textEl.textContent = m.content;
+                addSpeakButton(bot.actions, m.content, charId);
+            }
+        }
+        scrollBottom();
+    }
+
+    async function switchCharacter(id) {
+        await fetch('/character/' + id, {method: 'POST'});
+        currentId = id;
+        currentName = charMap[id].name;
+        document.getElementById('charTitle').textContent = currentName;
+        markActiveChar();
+        closeDrawer();
+        stopVoice();
+        await loadHistory();
+    }
+
+    function addUserMessage(text) {
+        const row = document.createElement('div');
+        row.className = 'msg-row user';
+        const b = document.createElement('div');
+        b.className = 'bubble';
+        b.textContent = text;
+        row.appendChild(b);
+        log.appendChild(row);
+        scrollBottom();
+        return row;
+    }
+
+    function addBotMessage(name) {
+        const row = document.createElement('div');
+        row.className = 'msg-row bot';
+        const label = document.createElement('div');
+        label.className = 'bot-name';
+        label.textContent = name;
+        const textEl = document.createElement('div');
+        textEl.className = 'bot-text';
+        const actions = document.createElement('div');
+        actions.className = 'bot-actions';
+        row.append(label, textEl, actions);
+        log.appendChild(row);
+        scrollBottom();
+        return {row, textEl, actions};
+    }
+
+    // 给回复加“朗读”按钮
+    function addSpeakButton(actionsEl, text, charId = currentId) {
+        const btn = document.createElement('button');
+        btn.className = 'speak-btn';
+        btn.textContent = '🔊 朗读';
+        btn.onclick = () => playVoice(text, btn, charId);
+        actionsEl.appendChild(btn);
+        return btn;
+    }
+
+    let currentAudio = null;
+    let currentUrl = null;
+    let currentResolve = null;
+    let currentBtn = null;
+    let voiceSeq = 0;
+
+    // 停止当前语音：停音频、还原按钮文字、让进行中的请求/播放作废
+    function stopVoice() {
+        voiceSeq++;
+        if (currentResolve) {
+            const resolve = currentResolve;
+            currentResolve = null;
+            resolve();
+        }
+        if (currentAudio) {
+            currentAudio.pause();
+            currentAudio = null;
+        }
+        if (currentUrl) {
+            URL.revokeObjectURL(currentUrl);
+            currentUrl = null;
+        }
+        if (currentBtn) {
+            currentBtn.textContent = '🔊 朗读';
+            currentBtn = null;
+        }
+    }
+
+    // 按句号/问号/感叹号/分号/换行切分句子
+    function splitSentences(text) {
+        const parts = [];
+        let cur = '';
+        for (const ch of text) {
+            cur += ch;
+            if ('。！？!?；;\n'.includes(ch)) {
+                if (cur.trim()) parts.push(cur.trim());
+                cur = '';
+            }
+        }
+        if (cur.trim()) parts.push(cur.trim());
+        return parts;
+    }
+
+    // 请求单句语音，返回 blob URL（失败重试最多 3 次）
+    async function fetchAudio(text, charId) {
+        let lastErr;
+        for (let attempt = 0; attempt < 3; attempt++) {
+            try {
+                const resp = await fetch('/speak', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({char_id: charId, text}),
+                });
+                if (!resp.ok) throw new Error('语音合成失败 ' + resp.status);
+                return URL.createObjectURL(await resp.blob());
+            } catch (e) {
+                lastErr = e;
+                await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+            }
+        }
+        throw lastErr;
+    }
+
+    // 分句播放：第一句合成完就播，同时合成下一句
+    async function playVoice(text, btn = null, charId = currentId) {
+        if (!text.trim()) return;
+        // 点的是正在播放/加载中的这条 → 停止
+        if (btn && currentBtn === btn) {
+            stopVoice();
+            return;
+        }
+        stopVoice();
+        const seq = ++voiceSeq;
+        if (btn) {
+            btn.textContent = '⏸ 停止';
+            currentBtn = btn;
+        }
+
+        const sentences = splitSentences(text);
+        if (sentences.length === 0) {
+            stopVoice();
+            return;
+        }
+
+        let nextPromise = fetchAudio(sentences[0], charId);
+        for (let i = 0; i < sentences.length; i++) {
+            let url;
+            try {
+                url = await nextPromise;
+            } catch (e) {
+                console.error(e);
+                if (seq === voiceSeq) stopVoice();
+                return;
+            }
+            if (seq !== voiceSeq) {
+                URL.revokeObjectURL(url);
+                return;
+            }
+            // 当前句已到手，立刻并行合成下一句
+            if (i + 1 < sentences.length) {
+                nextPromise = fetchAudio(sentences[i + 1], charId);
+            } else {
+                nextPromise = null;
+            }
+
+            await new Promise((resolve) => {
+                const audio = new Audio(url);
+                currentAudio = audio;
+                currentUrl = url;
+                currentResolve = resolve;
+                audio.onended = () => {
+                    if (currentUrl === url) {
+                        URL.revokeObjectURL(url);
+                        currentUrl = null;
+                        currentAudio = null;
+                        currentResolve = null;
+                    }
+                    resolve();
+                };
+                audio.onerror = () => resolve();
+                audio.play().catch((e) => {
+                    console.error(e);
+                    resolve();
+                });
+            });
+
+            if (seq !== voiceSeq) {
+                if (nextPromise) {
+                    nextPromise.then((u) => URL.revokeObjectURL(u)).catch(() => {});
+                }
+                return;
+            }
+        }
+        if (seq === voiceSeq && currentBtn) {
+            currentBtn.textContent = '🔊 朗读';
+            currentBtn = null;
+        }
+    }
+
+    // 发送消息
+    async function send() {
+        const text = input.value.trim();
+        if (!text) return;
+        // 记录发送时的角色，避免流式回复期间切换角色导致串台
+        const charId = currentId;
+        const charName = currentName;
+        input.value = '';
+        input.style.height = 'auto';
+        addUserMessage(text);
+        const bot = addBotMessage(charName);
+
+        const resp = await fetch('/chat', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({char_id: charId, text}),
+        });
+        if (!resp.ok) {
+            bot.textEl.textContent = '请求失败：HTTP ' + resp.status;
+            return;
+        }
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder();
+        let reply = '';
+        while (true) {
+            const {done, value} = await reader.read();
+            if (done) break;
+            reply += decoder.decode(value, {stream: true});
+            bot.textEl.textContent = reply;
+            scrollBottom();
+        }
+        const speakBtn = addSpeakButton(bot.actions, reply, charId);
+        if (autoSpeakOn) {
+            playVoice(reply, speakBtn, charId);
+        }
+    }
+
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            send();
+        }
+    });
+
+    input.addEventListener('input', () => {
+        input.style.height = 'auto';
+        input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+    });
+
+    async function resetChat() {
+        if (!confirm('确定清空当前角色的全部对话记录吗？此操作不可恢复。')) return;
+        stopVoice();
+        await fetch('/reset', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({char_id: currentId}),
+        });
+        log.innerHTML = '';
+    }
+
+    loadCharacters();
+</script>
+</body>
+</html>
