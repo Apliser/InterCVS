@@ -78,6 +78,43 @@ src/
    uv run python src/main.py
    ```
 
+## Docker 部署
+
+项目自带 `Dockerfile` 和 `docker-compose.yml`（app + MySQL 8.4 两个容器）。
+
+1. 服务器装好 Docker 与 Compose 插件，把代码拉到服务器：
+
+   ```bash
+   git clone https://github.com/Apliser/InterCVS.git
+   cd InterCVS
+   ```
+
+2. 在项目根目录准备 `.env`（Compose 会自动读取用于变量替换）：
+
+   ```dotenv
+   DEEPSEEK_API_KEY=你的DeepSeekKey
+   MINIMAX_API_KEY=你的MiniMaxKey
+   MYSQL_PASSWORD=自定义的intercvs库密码
+   MYSQL_ROOT_PASSWORD=自定义的MySQL root密码
+   ```
+
+3. 构建并启动：
+
+   ```bash
+   docker compose up -d --build
+   docker compose logs -f app
+   ```
+
+   看到 uvicorn 启动日志后访问 `http://服务器IP:8000`。数据库表由应用启动时自动创建，数据存在 `mysql_data` 卷里。
+
+4. 更新代码后重新部署：
+
+   ```bash
+   git pull && docker compose up -d --build
+   ```
+
+5. 上线建议：用 Caddy/Nginx 反向代理到 `app:8000`（同网络）做 HTTPS；`proxy_buffering off`；`.env` 权限 `600`；不要把 MySQL 端口暴露到公网。
+
 ## 添加 / 修改角色
 
 编辑 `src/intercvs/data/characters.json` 的 `characters` 数组，新增一项并重启服务即可：

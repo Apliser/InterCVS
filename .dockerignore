@@ -1,0 +1,13 @@
+.git
+.idea
+.qwen
+.venv
+.env
+__pycache__
+*.pyc
+*.pyo
+*.egg-info
+build
+dist
+Dockerfile
+docker-compose.yml

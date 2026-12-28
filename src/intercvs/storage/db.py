@@ -24,7 +24,12 @@ def init_db() -> None:
     conn = pymysql.connect(**DB_CONFIG)
     try:
         with conn.cursor() as cur:
-            cur.execute(f"CREATE DATABASE IF NOT EXISTS `{db_name}` CHARACTER SET utf8mb4")
+            try:
+                cur.execute(f"CREATE DATABASE IF NOT EXISTS `{db_name}` CHARACTER SET utf8mb4")
+            except pymysql.err.OperationalError as e:
+                # 账号没有建库权限（如容器里由 MySQL 预先建好库）时，库存在就继续
+                if e.args[0] != 1044:
+                    raise
             cur.execute(f"USE `{db_name}`")
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS characters (
